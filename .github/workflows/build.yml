@@ -1,0 +1,67 @@
+name: Build & Release (Windows)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lite:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: WebView2 SDK
+        shell: pwsh
+        run: |
+          $pkg = "1.0.2210.55"
+          Invoke-WebRequest "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/$pkg" -OutFile wv2.zip -UseBasicParsing
+          Expand-Archive wv2.zip -DestinationPath wv2 -Force
+          "WV2=$pwd\wv2\build\native" >> $env:GITHUB_ENV
+
+      - name: Prepare app files
+        shell: pwsh
+        run: ./build/prepare.ps1 -Version "${{ steps.ver.outputs.version }}"
+
+      - name: Build (MSVC x64)
+        shell: pwsh
+        run: |
+          cmake -S lite -B out -A x64 -DWEBVIEW2_DIR="$env:WV2" -DAPP_VERSION="${{ steps.ver.outputs.version }}"
+          cmake --build out --config Release
+          Copy-Item out\Release\IbraSigils.exe dist\ -Force
+
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" installer\lite.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Compress-Archive -Path dist\* -DestinationPath "release\IBRA-SIGILS-Lite-Portable-${{ steps.ver.outputs.version }}.zip" -Force
+          Get-ChildItem release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IBRA-SIGILS-Lite-${{ steps.ver.outputs.version }}
+          path: release/*
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: IBRA SIGILS ${{ steps.ver.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body_path: build/RELEASE_NOTES.md
+          files: release/*

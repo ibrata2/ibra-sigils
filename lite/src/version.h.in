@@ -1,0 +1,5 @@
+#pragma once
+#define APP_VER_MAJOR @V_MAJ@
+#define APP_VER_MINOR @V_MIN@
+#define APP_VER_PATCH @V_PAT@
+#define APP_VER_STR "@APP_VERSION@"
