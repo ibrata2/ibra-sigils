@@ -146,6 +146,7 @@ select{font-family:var(--body);font-size:15px;padding:9px 10px;border-radius:10p
           <button type="button" data-v="v">عمودي</button>
           <button type="button" data-v="h">أفقي</button>
           <button type="button" data-v="m">جبل</button>
+          <button type="button" data-v="r">أسطر</button>
         </div>
       </div>
       <div class="row">
@@ -280,7 +281,7 @@ const f=n=>Math.round(n*100)/100;
 
 /* ---------- paper texture ---------- */
 function paperSVG(w,h){
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><filter id="p" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${f(6/w)} ${f(5/h)}" numOctaves="5" seed="11"/><feDiffuseLighting lighting-color="#ffffff" surfaceScale="4"><feDistantLight azimuth="40" elevation="58"/></feDiffuseLighting></filter><rect width="100%" height="100%" filter="url(#p)"/><rect width="100%" height="100%" fill="#ffffff" opacity="0.28"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><filter id="p" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${(6/w).toFixed(5)} ${(5/h).toFixed(5)}" numOctaves="5" seed="11"/><feDiffuseLighting lighting-color="#ffffff" surfaceScale="4"><feDistantLight azimuth="40" elevation="58"/></feDiffuseLighting></filter><rect width="100%" height="100%" filter="url(#p)"/><rect width="100%" height="100%" fill="#ffffff" opacity="0.28"/></svg>`;
 }
 document.documentElement.style.setProperty('--paper-img',`url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(paperSVG(800,1000))}")`);
 
@@ -313,8 +314,8 @@ class G{
   vwave(x,y1,y2,amp,cyc){const pts=[];for(let i=0;i<=48;i++){const t=i/48;pts.push([x+amp*Math.sin(Math.PI*2*cyc*t),y1+(y2-y1)*t]);}this.pl(pts);}
   spiral(cx,cy,R,turns,rev){const pts=[];for(let i=0;i<=90;i++){const t=i/90,r=R*(.12+.88*t),a=(rev?-1:1)*turns*Math.PI*2*t-Math.PI/2;pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}this.pl(pts);}
   disc(cx,cy,r,holes=[],inner=[]){const id='m'+(++G.n);this.rec.push({t:'c',cx,cy,r,f:true});
-    const hs=holes.map(h=>h.w?`<rect x="${f(h.x)}" y="${f(h.y)}" width="${f(h.w)}" height="${f(h.h)}" fill="#000"/>`:`<circle cx="${f(h[0])}" cy="${f(h[1])}" r="${f(h[2])}" fill="#000"/>`).join('');
-    this.e.push(`<mask id="${id}" maskUnits="userSpaceOnUse" x="${f(cx-r-2)}" y="${f(cy-r-2)}" width="${f(r*2+4)}" height="${f(r*2+4)}"><rect x="${f(cx-r-2)}" y="${f(cy-r-2)}" width="${f(r*2+4)}" height="${f(r*2+4)}" fill="#fff"/>${hs}</mask><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" class="fl" mask="url(#${id})"/>`);
+    const hs=holes.map(h=>h.w?`<rect x="${f(h.x)}" y="${f(h.y)}" width="${f(h.w)}" height="${f(h.h)}" fill="#000" stroke="none"/>`:`<circle cx="${f(h[0])}" cy="${f(h[1])}" r="${f(h[2])}" fill="#000" stroke="none"/>`).join('');
+    this.e.push(`<mask id="${id}" maskUnits="userSpaceOnUse" x="${f(cx-r-2)}" y="${f(cy-r-2)}" width="${f(r*2+4)}" height="${f(r*2+4)}"><rect x="${f(cx-r-2)}" y="${f(cy-r-2)}" width="${f(r*2+4)}" height="${f(r*2+4)}" fill="#fff" stroke="none"/>${hs}</mask><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" class="fl" mask="url(#${id})"/>`);
     this.P(cx,cy,r);inner.forEach(c=>this.c(c[0],c[1],c[2],1));}
   lp(d){const segs=d.split('M').filter(Boolean);segs.forEach(s=>{const nums=s.replace(/L/g,' ').trim().split(/[\s,]+/).map(Number);for(let i=0;i<nums.length-2;i+=2)this.l(nums[i],nums[i+1],nums[i+2],nums[i+3]);});}
 }
@@ -681,7 +682,13 @@ function compose(name,styleKey,seed,layout,o,overrides){
   const gap=o.gap;const parts=[];let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;
   const ext=(x0,y0,x1,y1)=>{X0=Math.min(X0,x0);Y0=Math.min(Y0,y0);X1=Math.max(X1,x1);Y1=Math.max(Y1,y1);};
   const placed=[];
-  if(layout==='v'){
+  if(layout==='r'){
+    const ltr=!/[\u0600-\u06FF]/.test(name);const rows=[[]];gl.forEach(b=>{if(b.space){if(rows[rows.length-1].length)rows.push([]);}else rows[rows.length-1].push(b);});
+    let rowTop=0;rows.filter(r=>r.length).forEach(r=>{const y0=Math.min(...r.map(b=>b.bb.y0)),y1=Math.max(...r.map(b=>b.bb.y1));
+      const wsum=r.reduce((a,b)=>a+(b.bb.x1-b.bb.x0),0)+gap*(r.length-1);let x=ltr?-wsum/2:wsum/2;
+      r.forEach(b=>{const tx=ltr?x-b.bb.x0:x-b.bb.x1;placed.push({b,tx,ty:rowTop-y0,s:1});x+=(ltr?1:-1)*((b.bb.x1-b.bb.x0)+gap);});
+      rowTop+=(y1-y0)+Math.max(24,gap*2.2);});
+  }else if(layout==='v'){
     let y=0;gl.forEach(b=>{if(b.space){y+=gap+40;return;}const tx=-50,ty=y-b.bb.y0;placed.push({b,tx,ty,s:1});y+=(b.bb.y1-b.bb.y0)+gap;});
   }else{
     let x=0;const n=real.length;let j=0;const ltr=!/[\u0600-\u06FF]/.test(name);const dirx=ltr?1:-1;
