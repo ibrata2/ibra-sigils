@@ -574,6 +574,7 @@ const COLS={
  hamza:[g=>g.l(40,60,60,40)]
 };
 const STYLES={
+ kufi:{name:'المعلّقة',glyphs:GEO,dot:'diamond',hz:'dia',kufi:true},
  disc:{name:'أقراص',glyphs:DISC,dot:'circle',hz:'ring',sideDots:true},
  cols:{name:'أعمدة',glyphs:COLS,dot:'circle',hz:'slash',rowDots:true},
  pig:{name:'شيفرة الحظيرة',glyphs:GEO,dot:'circle',hz:'ring',cipher:true},
@@ -589,7 +590,7 @@ const STYLES={
  cune:{name:'مسماري',glyphs:GEO,dot:'wedge',hz:'wedge',wedge:true},
  rings:{name:'دوائر مرصوصة',glyphs:RINGS,dot:'circle',hz:'ring',rowDots:true}
 };
-const ORDER=['geo','round','diam','tri','mini','wave','cune','rings','box','ringed','open','pig','disc','cols'];
+const ORDER=['kufi','geo','round','diam','tri','mini','wave','cune','rings','box','ringed','open','pig','disc','cols'];
 
 /* ---------- parse ---------- */
 function parse(s){
@@ -665,7 +666,83 @@ function buildGlyph(it,styleKey,vi,o,layout){
 }
 
 /* ---------- compose design ---------- */
+/* ---------- المعلّقة: square Kufic, rotated 45° and hung ---------- */
+const KNJ=new Set('اأإآدذرزوؤةءى'.split(''));
+const KD={
+ 'ا':{w:1,p:[[[0,0],[0,6]]],b:null},
+ 'أ':{w:1,p:[[[0,0],[0,6]]],b:null,s:[[0,-1.6]]},
+ 'إ':{w:1,p:[[[0,0],[0,6]]],b:null,s:[[0,8]]},
+ 'آ':{w:1,p:[[[0,0],[0,6]],[[-0.7,-1.3],[0.7,-1.3]]],b:null},
+ 'ب':{w:2,p:[[[0,6],[0,4]]],b:[0,2],d:[[1,7.6]]},
+ 'ت':{w:2,p:[[[0,6],[0,4]]],b:[0,2],d:[[0.4,2.5],[1.6,2.5]]},
+ 'ث':{w:2,p:[[[0,6],[0,4]]],b:[0,2],d:[[0.4,2.5],[1.6,2.5],[1,1.3]]},
+ 'ن':{w:2,p:[[[0,6],[0,4]]],b:[0,2],d:[[1,2.5]]},
+ 'ي':{w:2,p:[[[0,6],[0,4]]],b:[0,2],d:[[0.4,7.6],[1.6,7.6]]},
+ 'ئ':{w:2,p:[[[0,6],[0,4]]],b:[0,2],s:[[1,2.3]]},
+ 'ج':{w:3,p:[[[0,6],[0,3],[3,3]]],b:[0,3],d:[[1.5,4.6]]},
+ 'ح':{w:3,p:[[[0,6],[0,3],[3,3]]],b:[0,3]},
+ 'خ':{w:3,p:[[[0,6],[0,3],[3,3]]],b:[0,3],d:[[1.5,1.6]]},
+ 'د':{w:2,p:[[[2,6],[2,3],[1,3]]],b:[0,2]},
+ 'ذ':{w:2,p:[[[2,6],[2,3],[1,3]]],b:[0,2],d:[[1.5,1.4]]},
+ 'ر':{w:2,p:[[[2,6],[2,8.4],[0.3,8.4]]],b:null},
+ 'ز':{w:2,p:[[[2,6],[2,8.4],[0.3,8.4]]],b:null,d:[[2,4.4]]},
+ 'س':{w:4,p:[[[0,6],[0,4]],[[1.5,6],[1.5,4]],[[3,6],[3,4]]],b:[0,3]},
+ 'ش':{w:4,p:[[[0,6],[0,4]],[[1.5,6],[1.5,4]],[[3,6],[3,4]]],b:[0,3],d:[[0.75,2.5],[2.25,2.5],[1.5,1.3]]},
+ 'ص':{w:4,p:[[[0,6],[0,3],[4,3],[4,6]]],b:[0,4]},
+ 'ض':{w:4,p:[[[0,6],[0,3],[4,3],[4,6]]],b:[0,4],d:[[2,1.5]]},
+ 'ط':{w:4,p:[[[0,0],[0,6]],[[0,3],[3,3],[3,6]]],b:[0,3]},
+ 'ظ':{w:4,p:[[[0,0],[0,6]],[[0,3],[3,3],[3,6]]],b:[0,3],d:[[1.5,1.5]]},
+ 'ع':{w:3,p:[[[0,6],[0,2],[3,2],[3,4]]],b:[0,3]},
+ 'غ':{w:3,p:[[[0,6],[0,2],[3,2],[3,4]]],b:[0,3],d:[[1.5,0.4]]},
+ 'ف':{w:3,p:[[[0,6],[0,3.5],[2.5,3.5],[2.5,6]]],b:[0,2.5],d:[[1.25,1.9]]},
+ 'ق':{w:3,p:[[[0,6],[0,3.5],[2.5,3.5],[2.5,6]]],b:[0,2.5],d:[[0.65,1.9],[1.85,1.9]]},
+ 'ك':{w:4,p:[[[0,6],[0,1],[3.5,1]]],b:[0,3.5],s:[[2,3.6]]},
+ 'ل':{w:2,p:[[[0,0],[0,6]]],b:[0,2]},
+ 'م':{w:2.5,p:[[[0,6],[0,4],[2.2,4],[2.2,6]]],b:[0,2.2]},
+ 'ه':{w:3,p:[[[0,6],[0,2.6],[2.6,2.6],[2.6,6]]],b:[0,2.6]},
+ 'ة':{w:3,p:[[[0,6],[0,2.6],[2.6,2.6],[2.6,6]]],b:[0,2.6],d:[[0.7,1],[1.9,1]]},
+ 'و':{w:3,p:[[[1,6],[1,3.5],[3,3.5],[3,6]],[[1,6],[1,8.4],[-0.4,8.4]]],b:[1,3]},
+ 'ؤ':{w:3,p:[[[1,6],[1,3.5],[3,3.5],[3,6]],[[1,6],[1,8.4],[-0.4,8.4]]],b:[1,3],s:[[2,1.6]]},
+ 'ى':{w:3,p:[[[3,6],[3,8.4],[0,8.4],[0,7.4]]],b:[2,3]},
+ 'ء':{w:1.6,p:[],b:null,s:[[0.8,4.6]]}
+};
+Object.assign(KD,{'ی':KD['ي'],'ک':KD['ك'],'گ':KD['ك'],'پ':KD['ب'],'چ':KD['ج'],'ژ':KD['ز'],'ڤ':KD['ف'],'ٱ':KD['ا']});
+function kufiWord(word,extra){
+  const ch=[...word].filter(c=>KD[c]);const n=ch.length;const segs=[],sq=[],ss=[];let x=0;let used=false;
+  ch.forEach((c,i)=>{const D=KD[c];const joinR=i>0&&!KNJ.has(ch[i-1]);const joinL=i<n-1&&!KNJ.has(c);
+    if(i>0&&!joinR)x-=1.6;
+    let W=D.w+1;if(extra&&joinR&&!used){W+=extra;used=true;}
+    const X=x-W;
+    D.p.forEach(pl=>segs.push(pl.map(([a,b])=>[X+a,b])));
+    const b0=D.b?D.b[0]:0,b1=D.b?D.b[1]:0;const s0=joinL?0:b0,s1=joinR?W:b1;if(s1-s0>0.01)segs.push([[X+s0,6],[X+s1,6]]);
+    (D.d||[]).forEach(([a,b])=>sq.push([X+a,b]));(D.s||[]).forEach(([a,b])=>ss.push([X+a,b]));
+    x=X;});
+  return {segs,sq,ss,width:-x,joins:used||ch.some((c,i)=>i>0&&!KNJ.has(ch[i-1]))};
+}
+function kufiCompose(name,o,layout){
+  const words=name.replace(/[ً-ٰٟـ]/g,'').trim().split(/\s+/).filter(w=>[...w].some(c=>KD[c]));
+  if(!words.length)return null;
+  const U=10,SW=U*0.78*Math.max(.5,o.sw/3),PITCH=10.4;
+  let rows=words.map(w=>kufiWord(w,0));const maxW=Math.max(...rows.map(r=>r.width),rows.length>1?rows.length*PITCH*0.8:0);
+  rows=rows.map((r,i)=>{const ex=maxW-r.width;if(ex<0.01)return{...r,dx:0};const j=kufiWord(words[i],ex);return Math.abs(j.width-maxW)<0.01?{...j,dx:0}:{...r,dx:-ex/2};});
+  const E=[],P=[];const T=(x,y)=>[x*U,y*U];
+  rows.forEach((r,ri)=>{const oy=ri*PITCH,ox=r.dx;
+    r.segs.forEach(pl=>{const pts=pl.map(([a,b])=>T(a+ox,b+oy));pts.forEach(p=>P.push(p));E.push(`<polyline points="${pts.map(p=>f(p[0])+','+f(p[1])).join(' ')}"/>`);});
+    r.sq.forEach(([a,b])=>{const [cx,cy]=T(a+ox,b+oy),h=U*.55;P.push([cx-h,cy-h],[cx+h,cy+h]);E.push(`<rect class="fl" x="${f(cx-h)}" y="${f(cy-h)}" width="${f(h*2)}" height="${f(h*2)}" rx="${f(h*.25)}"/>`);});
+    r.ss.forEach(([a,b])=>{const [cx,cy]=T(a+ox,b+oy),q=U*.42;const pts=[[cx+q,cy-q*1.2],[cx-q,cy-q*1.2],[cx-q,cy],[cx+q,cy],[cx+q,cy+q*1.2],[cx-q,cy+q*1.2]];pts.forEach(p=>P.push(p));
+      E.push(`<polyline points="${pts.map(p=>f(p[0])+','+f(p[1])).join(' ')}" stroke-width="${f(SW*.62)}"/>`);});});
+  const flat=layout==='h';const rot=flat?(p=>p):(([x,y])=>[(x+y)*Math.SQRT1_2,(y-x)*Math.SQRT1_2]);
+  const R=P.map(rot);let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;R.forEach(([x,y])=>{X0=Math.min(X0,x);Y0=Math.min(Y0,y);X1=Math.max(X1,x);Y1=Math.max(Y1,y);});
+  let inner=`<g stroke-width="${f(SW)}" stroke-linecap="square" stroke-linejoin="round"${flat?'':' transform="rotate(-45)"'}>${E.join('')}</g>`;
+  if(!flat&&o.deco>=1){const top=R.reduce((a,b)=>b[1]<a[1]?b:a),bot=R.reduce((a,b)=>b[1]>a[1]?b:a);const L=(Y1-Y0)*.95,g=U*1.05,hw=SW/2;
+    inner+=`<g stroke-width="${f(SW)}" stroke-linecap="butt"><line x1="${f(top[0]-g)}" y1="${f(top[1]-U*.6)}" x2="${f(top[0]-g)}" y2="${f(top[1]-L)}"/><line x1="${f(top[0]+g)}" y1="${f(top[1]-U*.6)}" x2="${f(top[0]+g)}" y2="${f(top[1]-L)}"/></g>`;
+    const dm=(cx,cy,r)=>`<polygon class="fl" points="${f(cx)},${f(cy-r)} ${f(cx+r)},${f(cy)} ${f(cx)},${f(cy+r)} ${f(cx-r)},${f(cy)}"/>`;
+    const r=U*1.05;inner+=dm(bot[0],bot[1]+r+hw,r)+dm(bot[0],bot[1]+3*r+hw,r);
+    Y0=top[1]-L;Y1=bot[1]+4*r+hw;}
+  const pad=SW+12;return {inner,vb:[X0-pad,Y0-pad,X1-X0+pad*2,Y1-Y0+pad*2],count:words.length};
+}
 function compose(name,styleKey,seed,layout,o,overrides){
+  if(STYLES[styleKey]&&STYLES[styleKey].kufi)return kufiCompose(name,o,layout);
   const items=parse(name);
   const R=rng(seed);
   const memo={};const gl=[];
@@ -798,6 +875,7 @@ const MAPL=[['alef','ا','ا أ إ آ'],['ba','ب','ب ت ث'],['nun','ن','ن']
 function renderMap(){
   const o=O();o.deco=0;const m=$('#map');m.textContent='';
   const stc=STYLES[S.style];
+  if(stc.kufi){[...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'].forEach(ch=>{const d=kufiCompose(ch,{...o,deco:0},'h');if(!d)return;const cell=document.createElement('div');cell.className='mcell';const vs=document.createElement('div');vs.className='vs';vs.insertAdjacentHTML('beforeend',svgString(d,o));const t=document.createElement('b');t.textContent=ch;cell.append(vs,t);m.appendChild(cell);});return;}
   if(stc.custom){const F=fontById(stc.fontId);const L=[...AR_LETTERS,...LAT_LETTERS].filter(ch=>F&&F.glyphs[ch]&&F.glyphs[ch].length);
     if(!L.length){m.textContent='هذا الخط بعده فارغ.';return;}
     L.forEach(ch=>{const it=letterItem(ch);if(!it)return;const b=buildGlyph(it,S.style,0,o,'v');const cell=document.createElement('div');cell.className='mcell';const vs=document.createElement('div');vs.className='vs';
@@ -1111,7 +1189,7 @@ $('#fmDel').addEventListener('click',e=>twoStep(e.currentTarget,'حذف الخط
   FM.fid=FONTS[0].id;FM.hist=FM.hist.filter(h=>fontById(h.fid));if(S.style===fkey(F)){S.style='geo';}if(S.gridMode===fkey(F))S.gridMode='all';saveFonts();fmSync();toast('انحذف الخط');}));
 $('#fmUndo').addEventListener('click',undo);
 $('#fmClear').addEventListener('click',()=>{const F=curFont();if(!(F.glyphs[FM.sel]||[]).length)return;pushHist(FM.sel);F.glyphs[FM.sel]=[];afterEdit(FM.sel);});
-const fromSel=$('#fmFrom');ORDER.filter(k=>k!=='disc').forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=STYLES[k].name;fromSel.appendChild(o);});
+const fromSel=$('#fmFrom');ORDER.filter(k=>k!=='disc'&&k!=='kufi').forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=STYLES[k].name;fromSel.appendChild(o);});
 $('#fmFillEmpty').addEventListener('click',()=>{const F=curFont();pushHist(null);const n=fillFrom(F,fromSel.value,false);saveFonts();refreshCells();renderFmPreview();toast(n?`انملأ ${n} حرف`:'ما كو حروف فارغة');});
 $('#fmFillAll').addEventListener('click',e=>twoStep(e.currentTarget,'استبدل كل الحروف',()=>{const F=curFont();pushHist(null);fillFrom(F,fromSel.value,true);saveFonts();refreshCells();renderFmPreview();toast('تم الاستبدال، وتكدر تتراجع');}));
 const safeName=F=>(((F.name||'').trim()||'ibra-font').replace(/[\\/:*?"<>|]+/g,'').slice(0,60)||'ibra-font');
