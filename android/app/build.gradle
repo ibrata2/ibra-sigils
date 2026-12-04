@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+def appVersion = (System.getenv("APP_VERSION") ?: "1.0.0")
+def parts = appVersion.tokenize('.').collect { it.toInteger() }
+def code = parts[0] * 10000 + parts[1] * 100 + parts[2]
+
+android {
+    namespace 'com.ibraprogram.sigils'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.ibraprogram.sigils'
+        minSdk 23
+        targetSdk 34
+        versionCode code
+        versionName appVersion
+    }
+    signingConfigs {
+        release {
+            storeFile file('ibra-sigils.keystore')
+            storePassword 'ibrasigils'
+            keyAlias 'ibrasigils'
+            keyPassword 'ibrasigils'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}

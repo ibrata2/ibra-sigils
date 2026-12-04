@@ -5,3 +5,9 @@ wv2/
 wv2.zip
 installer/MicrosoftEdgeWebview2Setup.exe
 installer/Arabic.isl
+android/app/src/main/assets/
+android/.gradle/
+android/app/build/
+ios/app/
+ios/out/
+ios/*.xcodeproj/

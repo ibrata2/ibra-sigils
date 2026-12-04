@@ -1,0 +1,28 @@
+name: IbraSigils
+options:
+  bundleIdPrefix: com.ibraprogram
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  IbraSigils:
+    type: application
+    platform: iOS
+    sources:
+      - path: IbraSigils
+      - path: app
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ibraprogram.sigils
+        PRODUCT_NAME: IbraSigils
+        MARKETING_VERSION: "$(APP_VERSION)"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: IbraSigils/Info.plist
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        SWIFT_VERSION: "5.0"

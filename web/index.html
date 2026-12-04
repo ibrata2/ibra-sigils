@@ -824,7 +824,16 @@ function renderAll(){syncControls();renderMain();renderGrid();const mk=S.style+S
 /* ---------- export ---------- */
 const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200);};
 let dl=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(x=>{dl=x;}).catch(()=>{});}catch(e){}
+async function nativeSave(name,data,mime){
+  const hasA=window.IbraNative&&window.IbraNative.saveFile,hasI=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.ibraSave;
+  if(!hasA&&!hasI)return false;
+  const blob=data instanceof Blob?data:new Blob([data],{type:mime});
+  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(blob);});
+  const m=mime||blob.type||'application/octet-stream';
+  if(hasA)window.IbraNative.saveFile(name,b64,m);else window.webkit.messageHandlers.ibraSave.postMessage({name,b64,mime:m});
+  return true;}
 async function saveFile(name,data,mime){
+  try{if(await nativeSave(name,data,mime))return;}catch(e){}
   if(dl){try{await dl.save({filename:name,data});toast('تم الحفظ');}catch(e){toast(e&&e.code==='declined'?'تم الإلغاء':'ما تم الحفظ، حاول مرة ثانية');}return;}
   const blob=data instanceof Blob?data:new Blob([data],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('تم الحفظ');
 }

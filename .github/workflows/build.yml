@@ -55,8 +55,79 @@ jobs:
           name: IBRA-SIGILS-Lite-${{ steps.ver.outputs.version }}
           path: release/*
 
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: ver
+        run: echo "version=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: App files
+        run: python3 build/prepare_app.py android/app/src/main/assets/app
+      - name: Build APK
+        working-directory: android
+        env:
+          APP_VERSION: ${{ steps.ver.outputs.version }}
+        run: gradle --no-daemon assembleRelease
+      - name: Collect
+        run: |
+          mkdir -p release
+          cp android/app/build/outputs/apk/release/app-release.apk "release/IBRA-SIGILS-Android-${{ steps.ver.outputs.version }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IBRA-SIGILS-Android-${{ steps.ver.outputs.version }}
+          path: release/*
+
+  ios:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: ver
+        run: echo "version=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+      - name: Tools
+        run: brew install xcodegen
+      - name: App files
+        run: python3 build/prepare_app.py ios/app
+      - name: Build (unsigned)
+        working-directory: ios
+        run: |
+          xcodegen generate
+          xcodebuild -project IbraSigils.xcodeproj -target IbraSigils -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/out" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            APP_VERSION=${{ steps.ver.outputs.version }} build
+      - name: Package IPA
+        run: |
+          mkdir -p release Payload
+          cp -R ios/out/Release-iphoneos/IbraSigils.app Payload/
+          zip -qry "release/IBRA-SIGILS-iPhone-${{ steps.ver.outputs.version }}.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IBRA-SIGILS-iPhone-${{ steps.ver.outputs.version }}
+          path: release/*
+
+  release:
+    needs: [lite, android, ios]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.lite.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: ver
+        run: echo "version=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - run: ls -la release
       - name: Publish release
-        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.version }}
